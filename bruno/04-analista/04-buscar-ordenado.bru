@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/analyst/solicitations/search
+  url: {{baseUrl}}/analyst/solicitations/search?sort=estimatedValue,desc&status=SUBMITTED
   body: none
   auth: bearer
 }

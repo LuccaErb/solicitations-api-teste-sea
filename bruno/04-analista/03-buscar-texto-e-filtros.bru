@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/analyst/solicitations/search
+  url: {{baseUrl}}/analyst/solicitations/search?q=instalacao paulsta&status=SUBMITTED&serviceType=INSTALLATION&priority=HIGH&dateFrom={{yesterday}}&page=0&size=10
   body: none
   auth: bearer
 }
