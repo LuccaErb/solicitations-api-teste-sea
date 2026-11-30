@@ -1,0 +1,29 @@
+meta {
+  name: Erro: mexer depois da decisão
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/analyst/solicitations/{{spId}}/start
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{analystToken}}
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("code INVALID_STATUS_TRANSITION", function () {
+    expect(res.body.code).to.equal("INVALID_STATUS_TRANSITION");
+  });
+}
+
+docs {
+  `APPROVED`/`REJECTED` são finais. **409 `INVALID_STATUS_TRANSITION`**.
+}

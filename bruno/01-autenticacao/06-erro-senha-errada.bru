@@ -1,0 +1,32 @@
+meta {
+  name: Erro: senha errada
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{clientEmail}}",
+    "password": "errada123"
+  }
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+
+  test("code INVALID_CREDENTIALS", function () {
+    expect(res.body.code).to.equal("INVALID_CREDENTIALS");
+  });
+}
+
+docs {
+  **401 `INVALID_CREDENTIALS`**. A mensagem é a mesma para e-mail inexistente.
+}

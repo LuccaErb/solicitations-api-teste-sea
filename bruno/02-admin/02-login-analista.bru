@@ -1,0 +1,36 @@
+meta {
+  name: Login analista
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{analystEmail}}",
+    "password": "Senha@123"
+  }
+}
+
+script:post-response {
+  bru.setVar("analystToken", res.body.accessToken);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("role ANALYST", function () {
+    expect(res.body.role).to.equal("ANALYST");
+  });
+}
+
+docs {
+  Guarda `analystToken`. O coverage não vai no token: é lido do banco a cada request, então uma mudança vale na hora.
+}

@@ -1,0 +1,12 @@
+meta {
+  name: 01 - Autenticação
+  seq: 1
+}
+
+docs {
+  Cadastro público de clientes e login. Todo usuário criado em `/auth/register` é **CLIENT**;
+  analistas e admins só são criados pelo ADMIN (pasta 02). O ADMIN inicial é criado na subida
+  da aplicação com `ADMIN_EMAIL` / `ADMIN_PASSWORD` (padrão `admin@sea.local` / `Admin@123`).
+
+  O login devolve um JWT (HS256, 2 horas) com o id do usuário e o claim `role`.
+}

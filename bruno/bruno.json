@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Solicitações de Atendimento - SEA",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

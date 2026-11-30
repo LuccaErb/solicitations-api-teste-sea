@@ -1,0 +1,35 @@
+meta {
+  name: Erro: submit incompleto
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/solicitations/{{spId}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+
+  test("code SUBMISSION_INCOMPLETE", function () {
+    expect(res.body.code).to.equal("SUBMISSION_INCOMPLETE");
+  });
+
+  test("aponta as etapas 2 e 3", function () {
+    const steps = [...new Set(res.body.errors.map(e => e.step))].sort();
+    expect(steps).to.eql([2, 3]);
+  });
+}
+
+docs {
+  O submit faz a **validação completa**. **422 `SUBMISSION_INCOMPLETE`** com todas as pendências
+  em `errors[]`, cada uma com `field` e `step`. A tentativa falha também é auditada.
+}

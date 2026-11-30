@@ -1,0 +1,30 @@
+meta {
+  name: Erro: outro cliente tenta ver
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/solicitations/{{spId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherClientToken}}
+}
+
+tests {
+  test("status 404", function () {
+    expect(res.status).to.equal(404);
+  });
+
+  test("code SOLICITATION_NOT_FOUND", function () {
+    expect(res.body.code).to.equal("SOLICITATION_NOT_FOUND");
+  });
+}
+
+docs {
+  Controle por **dono**: para quem não é dono, a solicitação não existe. **404** (e não 403),
+  para não revelar que o id existe.
+}

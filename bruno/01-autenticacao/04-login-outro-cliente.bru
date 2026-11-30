@@ -1,0 +1,32 @@
+meta {
+  name: Login outro cliente
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{otherClientEmail}}",
+    "password": "Senha@123"
+  }
+}
+
+script:post-response {
+  bru.setVar("otherClientToken", res.body.accessToken);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Guarda `otherClientToken`.
+}

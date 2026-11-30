@@ -1,0 +1,110 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '3.3.5'
+    id 'io.spring.dependency-management' version '1.1.6'
+}
+
+group = 'com.sea'
+version = '1.0.0'
+description = 'API REST de Solicitações de Atendimento (Desafio Backend SEA)'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    springdocVersion = '2.6.0'
+    // O Testcontainers que vem com o Boot 3.3.5 não conversa com o Docker 29+ (API mínima 1.44):
+    // os testes com container eram pulados como "sem Docker". A 1.21.4 é a primeira 1.x compatível.
+    set('testcontainers.version', '1.21.4')
+}
+
+dependencies {
+    // Web + validação
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // Persistência
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // Busca
+    implementation 'org.springframework.boot:spring-boot-starter-data-elasticsearch'
+
+    // Segurança (JWT via resource server + Nimbus)
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+
+    // Auditoria (AOP)
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+
+    // OpenAPI / Swagger
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+
+    // Testes
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.awaitility:awaitility'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-parameters') // nomes de parâmetros usados no SpEL do @Audit
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacoco {
+    toolVersion = '0.8.12'
+}
+
+/** A meta de cobertura vale para as regras de negócio: modelos e serviços. */
+def businessRulesClasses = ['**/model/**', '**/service/**']
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn test
+    classDirectories.setFrom(sourceSets.main.output.asFileTree.matching { include businessRulesClasses })
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn jacocoTestCoverageVerification
+}
+
+bootJar {
+    archiveFileName = 'solicitations-api.jar'
+}
+
+jar {
+    enabled = false // só o jar executável do Spring Boot
+}

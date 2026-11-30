@@ -1,0 +1,52 @@
+meta {
+  name: Criar rascunho (etapa 1 parcial)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/solicitations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "serviceType": "INSTALLATION",
+    "title": "Instalação de rede na Paulista"
+  }
+}
+
+script:post-response {
+  bru.setVar("spId", res.body.id);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("rascunho parado na etapa 1", function () {
+    expect(res.body.status).to.equal("DRAFT");
+    expect(res.body.currentStep).to.equal(1);
+    expect(res.body.pendingIssues.map(i => i.field)).to.include("description");
+  });
+}
+
+docs {
+  Cria o rascunho com a etapa 1 **incompleta** (sem descrição): o rascunho pode ser salvo pela
+  metade. Guarda o id em `spId`.
+
+  | Campo | Regra para a etapa ficar completa |
+  |---|---|
+  | `serviceType` | `INSTALLATION` ou `MAINTENANCE` |
+  | `title` | 3 a 80 caracteres |
+  | `description` | 20 a 1000 caracteres |
+
+  **201** com `Location`, `currentStep: 1` e `pendingIssues` dizendo o que falta. Ação auditada:
+  `SOLICITATION_CREATE`.
+}

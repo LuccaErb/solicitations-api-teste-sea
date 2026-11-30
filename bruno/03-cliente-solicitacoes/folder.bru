@@ -1,0 +1,23 @@
+meta {
+  name: 03 - Cliente: rascunho e submit
+  seq: 3
+}
+
+docs {
+  Fluxo do cliente em **3 etapas**, que podem ser preenchidas aos poucos e retomadas depois:
+
+  | Etapa | Rota | Conteúdo |
+  |---|---|---|
+  | 1 | `POST /solicitations` e `PUT /{id}/basic-data` | tipo de serviço, título, descrição |
+  | 2 | `PUT /{id}/address` | CEP (consultado no ViaCEP) e número |
+  | 3 | `PUT /{id}/confirmation` | prioridade, data preferencial, valor, aceite dos termos |
+
+  - `currentStep` diz de onde continuar (4 = pronta para submit). Ele só avança quando a etapa
+    fica completa, e não dá para preencher uma etapa antes da anterior (409 `STEP_LOCKED`).
+  - `pendingIssues` lista o que falta, com `field` e `step`.
+  - O **submit** valida tudo de novo e muda o status para `SUBMITTED`. Depois disso a
+    solicitação não pode mais ser editada.
+  - Só o **dono** vê a solicitação: para outro cliente ela simplesmente não existe (404).
+
+  Cada alteração reindexa a solicitação no Elasticsearch depois do commit.
+}

@@ -1,0 +1,37 @@
+meta {
+  name: Buscar pedindo state=RJ (ignorado)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+params:query {
+  state: RJ
+}
+
+auth:bearer {
+  token: {{analystToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("UF fora do coverage é ignorada", function () {
+    expect(res.body.content.every(i => i.state === "SP")).to.equal(true);
+    expect(res.body.content.map(i => i.id)).to.include(bru.getVar("spId"));
+  });
+}
+
+docs {
+  **Regra principal da busca.** O analista pede RJ, que não está no coverage dele: o `state` é
+  ignorado e a busca usa as UFs do analista logado. Nunca volta dado de outra UF.
+
+  Quem decide isso é `SolicitationAccessPolicy.searchScope`, a partir do usuário do token.
+}

@@ -1,0 +1,38 @@
+meta {
+  name: Erro: pular a etapa 2
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{rjId}}/confirmation
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "priority": "LOW",
+    "preferredDate": "{{preferredDate}}",
+    "estimatedValue": 50,
+    "termsAccepted": true
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("code STEP_LOCKED", function () {
+    expect(res.body.code).to.equal("STEP_LOCKED");
+  });
+}
+
+docs {
+  Etapas são sequenciais: preencher a 3 com a 2 pendente dá **409 `STEP_LOCKED`**.
+}

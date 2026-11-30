@@ -1,0 +1,36 @@
+meta {
+  name: Login admin
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+script:post-response {
+  bru.setVar("adminToken", res.body.accessToken);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("role ADMIN", function () {
+    expect(res.body.role).to.equal("ADMIN");
+  });
+}
+
+docs {
+  Login do ADMIN criado automaticamente na subida (`AdminBootstrap`). Guarda `adminToken`.
+}

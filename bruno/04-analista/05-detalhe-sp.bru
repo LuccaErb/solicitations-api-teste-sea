@@ -1,0 +1,25 @@
+meta {
+  name: Detalhe (UF do coverage)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/{{spId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{analystToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Detalhe completo, igual ao do cliente. Permitido porque a UF (SP) está no coverage.
+}

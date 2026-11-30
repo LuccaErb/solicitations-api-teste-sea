@@ -1,0 +1,25 @@
+meta {
+  name: Sem token
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/solicitations/{{spId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 401", function () {
+    expect(res.status).to.equal(401);
+  });
+
+  test("code UNAUTHORIZED", function () {
+    expect(res.body.code).to.equal("UNAUTHORIZED");
+  });
+}
+
+docs {
+  Qualquer rota fora de `/auth/**` e do Swagger exige Bearer token. **401 `UNAUTHORIZED`** em JSON.
+}

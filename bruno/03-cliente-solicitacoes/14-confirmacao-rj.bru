@@ -1,0 +1,38 @@
+meta {
+  name: Etapa 3 do RJ
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{rjId}}/confirmation
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "priority": "LOW",
+    "preferredDate": "{{preferredDate}}",
+    "estimatedValue": 50,
+    "termsAccepted": true
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("pronta para submit", function () {
+    expect(res.body.readyToSubmit).to.equal(true);
+  });
+}
+
+docs {
+  Prioridade `LOW` aceita qualquer valor ≥ 0 (o mínimo de 100 só vale para `HIGH`).
+}

@@ -1,0 +1,33 @@
+meta {
+  name: size acima de 100
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+params:query {
+  size: 101
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("code VALIDATION_ERROR", function () {
+    expect(res.body.code).to.equal("VALIDATION_ERROR");
+  });
+}
+
+docs {
+  `size` vai de 1 a 100 (`@Min`/`@Max` no controller). **400 `VALIDATION_ERROR`**.
+}

@@ -1,0 +1,37 @@
+meta {
+  name: Erro: editar depois do submit
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{spId}}/basic-data
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "serviceType": "MAINTENANCE",
+    "title": "Outro título",
+    "description": "Tentando alterar depois de submeter."
+  }
+}
+
+tests {
+  test("status 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("code SOLICITATION_NOT_EDITABLE", function () {
+    expect(res.body.code).to.equal("SOLICITATION_NOT_EDITABLE");
+  });
+}
+
+docs {
+  Só rascunhos são editáveis. **409 `SOLICITATION_NOT_EDITABLE`**.
+}

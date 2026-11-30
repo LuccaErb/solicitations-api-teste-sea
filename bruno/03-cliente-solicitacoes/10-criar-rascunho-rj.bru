@@ -1,0 +1,41 @@
+meta {
+  name: Criar rascunho RJ
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/solicitations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "serviceType": "MAINTENANCE",
+    "title": "Manutenção elétrica no Centro do Rio",
+    "description": "Revisão do quadro de energia e troca de disjuntores."
+  }
+}
+
+script:post-response {
+  bru.setVar("rjId", res.body.id);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("etapa 1 completa", function () {
+    expect(res.body.currentStep).to.equal(2);
+  });
+}
+
+docs {
+  Segunda solicitação, que vai ficar no **RJ**, fora do coverage da analista. Guarda `rjId`.
+}

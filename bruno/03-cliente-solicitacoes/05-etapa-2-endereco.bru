@@ -1,0 +1,48 @@
+meta {
+  name: Etapa 2: endereço (ViaCEP)
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{spId}}/address
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "cep": "{{cepSp}}",
+    "number": "12A",
+    "complement": "5º andar"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("endereço preenchido pelo ViaCEP", function () {
+    expect(res.body.address.state).to.equal("SP");
+    expect(res.body.address.city).to.equal("São Paulo");
+    expect(res.body.currentStep).to.equal(3);
+  });
+}
+
+docs {
+  O cliente manda só **CEP** e **número**; rua, bairro, cidade e UF vêm do **ViaCEP**. A UF da
+  solicitação é a do CEP, e é ela que decide qual analista pode avaliar.
+
+  | Campo | Regra |
+  |---|---|
+  | `cep` | `00000-000` ou `00000000` |
+  | `number` | 1 a 20 caracteres (letras, números, espaço, `/`, `-`) |
+  | `complement` | opcional, até 120 |
+
+  CEP inexistente → **422 `CEP_NOT_FOUND`**; ViaCEP fora do ar → **503 `CEP_SERVICE_UNAVAILABLE`**.
+}

@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: solicitations-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/solicitations}
+    username: ${DB_USER:sea}
+    password: ${DB_PASSWORD:sea}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # o schema é responsabilidade do Flyway
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URIS:http://localhost:9200}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+app:
+  timezone: America/Sao_Paulo
+  security:
+    jwt:
+      secret: ${JWT_SECRET:wU4VmrFT-vHZ85v0pmpASlUOwNFS8pOXYBjiz_as4PDe-vHAqZ1YDhZPFBjugv90}
+      issuer: solicitations-api
+      ttl: ${JWT_TTL:PT2H}
+  bootstrap:
+    admin:
+      name: Administrador
+      email: ${ADMIN_EMAIL:admin@sea.local}
+      password: ${ADMIN_PASSWORD:Admin@123}
+  viacep:
+    base-url: ${VIACEP_URL:https://viacep.com.br/ws}
+    timeout: PT3S

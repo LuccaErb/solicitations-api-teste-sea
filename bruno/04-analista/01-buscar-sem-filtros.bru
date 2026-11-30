@@ -1,0 +1,40 @@
+meta {
+  name: Buscar (sem filtros)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{analystToken}}
+}
+
+script:pre-request {
+  await bru.sleep(2000); // o índice do Elasticsearch leva ~1 s para refletir os commits
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("só aparece a de SP", function () {
+    const ids = res.body.content.map(i => i.id);
+    expect(ids).to.include(bru.getVar("spId"));
+    expect(ids).to.not.include(bru.getVar("rjId"));
+    expect(res.body.content.every(i => i.state === "SP")).to.equal(true);
+  });
+}
+
+docs {
+  Sem parâmetros: todas as solicitações **das UFs do analista**, mais recentes primeiro.
+  A de RJ não aparece.
+
+  Resposta: o `Page` do Spring (`content`, `totalElements`, `totalPages`, `number`, `size`...). Cada item traz id, status, tipo, prioridade, título,
+  cidade, UF, valor, datas e `score` (relevância, quando há texto).
+}

@@ -1,0 +1,47 @@
+meta {
+  name: Admin vê a auditoria da solicitação SP
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs?targetId={{spId}}&page=0&size=50
+  body: none
+  auth: bearer
+}
+
+params:query {
+  targetId: {{spId}}
+  page: 0
+  size: 50
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("só registros da solicitação SP", function () {
+    expect(res.body.content.length).to.be.above(0);
+    expect(res.body.content.every(l => l.targetId === bru.getVar("spId"))).to.equal(true);
+  });
+
+  test("tem a aprovação e a tentativa de submit incompleta", function () {
+    const actions = res.body.content.map(l => l.action + ":" + l.outcome);
+    expect(actions).to.include("SOLICITATION_DECIDE:SUCCESS");
+    expect(actions).to.include("SOLICITATION_SUBMIT:FAILURE");
+  });
+}
+
+docs {
+  Trilha de auditoria gravada pelo aspecto `@Audit`, **só para ADMIN** (`/admin/**`).
+  Mais recentes primeiro. Filtros opcionais: `action` (ex.: `SOLICITATION_DECIDE`) e `targetId`
+  (o histórico de uma solicitação ou usuário).
+
+  Falhas também aparecem (`outcome = FAILURE` + `errorCode`), como o submit incompleto e a
+  segunda decisão recusada desta coleção. Analista ou cliente nesta rota → 403 `ACCESS_DENIED`.
+}

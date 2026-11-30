@@ -1,0 +1,51 @@
+meta {
+  name: Criar analista (coverage SP)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/admin/users
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "Ana Analista",
+    "email": "{{analystEmail}}",
+    "password": "Senha@123",
+    "role": "ANALYST",
+    "coverageUfs": ["sp"]
+  }
+}
+
+script:pre-request {
+  bru.setVar("analystEmail", `ana.${Date.now()}@sea.local`);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("UF normalizada para maiúsculas", function () {
+    expect(res.body.coverageUfs).to.eql(["SP"]);
+  });
+}
+
+docs {
+  Cria um **ANALYST** que atende só **SP**. As UFs são normalizadas (`sp` → `SP`) e validadas
+  contra as 27 UFs.
+
+  | Campo | Regra |
+  |---|---|
+  | `role` | `ANALYST` ou `ADMIN` (CLIENT → 400 `INVALID_ROLE`) |
+  | `coverageUfs` | obrigatório para ANALYST (vazio → 400 `ANALYST_COVERAGE_REQUIRED`); UF inexistente → 400 `INVALID_COVERAGE`; em ADMIN → 409 `COVERAGE_ONLY_FOR_ANALYSTS` |
+
+  Ação auditada: `ADMIN_CREATE_USER` (tabela `audit_logs`).
+}

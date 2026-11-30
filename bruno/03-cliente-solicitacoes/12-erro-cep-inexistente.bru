@@ -1,0 +1,36 @@
+meta {
+  name: Erro: CEP inexistente
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{rjId}}/address
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "cep": "00000000",
+    "number": "10"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+
+  test("code CEP_NOT_FOUND", function () {
+    expect(res.body.code).to.equal("CEP_NOT_FOUND");
+  });
+}
+
+docs {
+  O ViaCEP não conhece o CEP. **422 `CEP_NOT_FOUND`** e a etapa 2 continua pendente.
+}

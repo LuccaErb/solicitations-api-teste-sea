@@ -1,0 +1,36 @@
+meta {
+  name: Etapa 2 do RJ
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{rjId}}/address
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "cep": "{{cepRj}}",
+    "number": "100"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("UF RJ", function () {
+    expect(res.body.address.state).to.equal("RJ");
+  });
+}
+
+docs {
+  Endereço no **RJ**: a UF vem do CEP, não do cliente.
+}

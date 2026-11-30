@@ -1,0 +1,53 @@
+meta {
+  name: Buscar texto com erro de digitação + filtros
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+params:query {
+  q: instalacao paulsta
+  status: SUBMITTED
+  serviceType: INSTALLATION
+  priority: HIGH
+  dateFrom: {{yesterday}}
+  page: 0
+  size: 10
+}
+
+auth:bearer {
+  token: {{analystToken}}
+}
+
+script:pre-request {
+  bru.setVar("yesterday", new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10));
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("encontra mesmo com erro de digitação", function () {
+    expect(res.body.content.map(i => i.id)).to.include(bru.getVar("spId"));
+    expect(res.body.content[0].score).to.be.a("number");
+  });
+}
+
+docs {
+  | Parâmetro | O que faz |
+  |---|---|
+  | `q` | texto livre em título (peso 3), cidade (2), descrição e bairro; tolera erros (`fuzziness AUTO`) |
+  | `status`, `serviceType`, `priority` | filtros exatos |
+  | `state` | UF (para analista, só vale dentro do coverage) |
+  | `dateFrom`, `dateTo` | data de criação, inclusive, `yyyy-MM-dd` |
+  | `page`, `size` | página a partir de 0; `size` de 1 a 100 (padrão 20) |
+  | `sort` | `campo,asc` ou `campo,desc` (ver próximo request); com `q`, o padrão é relevância |
+
+  "instalacao paulsta" encontra "Instalação de rede na Paulista".
+}

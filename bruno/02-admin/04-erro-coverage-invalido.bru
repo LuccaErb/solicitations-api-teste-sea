@@ -1,0 +1,39 @@
+meta {
+  name: Erro: UF inexistente no coverage
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/users
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "Analista XX",
+    "email": "xx.{{analystEmail}}",
+    "password": "Senha@123",
+    "role": "ANALYST",
+    "coverageUfs": ["SP", "XX"]
+  }
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("code INVALID_COVERAGE", function () {
+    expect(res.body.code).to.equal("INVALID_COVERAGE");
+  });
+}
+
+docs {
+  **400 `INVALID_COVERAGE`**, com a UF inválida em `errors[]`.
+}

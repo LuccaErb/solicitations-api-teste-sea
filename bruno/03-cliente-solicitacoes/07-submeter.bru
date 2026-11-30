@@ -1,0 +1,30 @@
+meta {
+  name: Submeter
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/solicitations/{{spId}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("SUBMITTED", function () {
+    expect(res.body.status).to.equal("SUBMITTED");
+    expect(res.body.submittedAt).to.be.a("string");
+  });
+}
+
+docs {
+  `DRAFT → SUBMITTED`. Ação auditada: `SOLICITATION_SUBMIT`. A partir daqui o analista enxerga a solicitação.
+}

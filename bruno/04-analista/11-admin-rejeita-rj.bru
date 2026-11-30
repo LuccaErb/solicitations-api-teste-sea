@@ -1,0 +1,36 @@
+meta {
+  name: Admin rejeita a do RJ
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/analyst/solicitations/{{rjId}}/decide
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "decision": "REJECT",
+    "comment": "Fora da área de atendimento no momento."
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("REJECTED direto de SUBMITTED", function () {
+    expect(res.body.status).to.equal("REJECTED");
+  });
+}
+
+docs {
+  ADMIN não tem restrição de UF. Mostra também a decisão direto de `SUBMITTED`, sem `start`.
+}

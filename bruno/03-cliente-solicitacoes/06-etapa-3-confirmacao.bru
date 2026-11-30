@@ -1,0 +1,51 @@
+meta {
+  name: Etapa 3: confirmação
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{spId}}/confirmation
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "priority": "HIGH",
+    "preferredDate": "{{preferredDate}}",
+    "estimatedValue": 1500.00,
+    "termsAccepted": true
+  }
+}
+
+script:pre-request {
+  const d = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+  bru.setVar("preferredDate", d.toISOString().slice(0, 10));
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("pronta para submit", function () {
+    expect(res.body.currentStep).to.equal(4);
+    expect(res.body.readyToSubmit).to.equal(true);
+  });
+}
+
+docs {
+  | Campo | Regra |
+  |---|---|
+  | `priority` | `LOW`, `MEDIUM` ou `HIGH` |
+  | `preferredDate` | hoje ou depois (o script usa daqui a 7 dias) |
+  | `estimatedValue` | ≥ 0, até 2 casas; com `HIGH`, ≥ 100 |
+  | `termsAccepted` | precisa ser `true` |
+
+  `currentStep: 4` e `readyToSubmit: true`.
+}

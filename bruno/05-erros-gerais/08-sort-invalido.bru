@@ -1,0 +1,33 @@
+meta {
+  name: sort inválido
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+params:query {
+  sort: clientId,asc
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("code INVALID_SORT_FIELD", function () {
+    expect(res.body.code).to.equal("INVALID_SORT_FIELD");
+  });
+}
+
+docs {
+  Só campos da lista permitida. **400 `INVALID_SORT_FIELD`**, com os campos aceitos na mensagem.
+}

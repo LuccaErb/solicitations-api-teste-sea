@@ -1,0 +1,33 @@
+meta {
+  name: UF inexistente
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+params:query {
+  state: XX
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("code INVALID_UF", function () {
+    expect(res.body.code).to.equal("INVALID_UF");
+  });
+}
+
+docs {
+  UF que não existe (diferente de UF fora do coverage, que é ignorada). **400 `INVALID_UF`**.
+}

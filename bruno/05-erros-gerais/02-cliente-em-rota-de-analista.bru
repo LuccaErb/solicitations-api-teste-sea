@@ -1,0 +1,29 @@
+meta {
+  name: Cliente em rota de analista
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+
+  test("code ACCESS_DENIED", function () {
+    expect(res.body.code).to.equal("ACCESS_DENIED");
+  });
+}
+
+docs {
+  Controle por **role**. **403 `ACCESS_DENIED`**.
+}

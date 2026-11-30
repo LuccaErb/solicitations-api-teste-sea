@@ -1,0 +1,45 @@
+meta {
+  name: Registrar cliente
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Cliente Um",
+    "email": "{{clientEmail}}",
+    "password": "Senha@123"
+  }
+}
+
+script:pre-request {
+  bru.setVar("clientEmail", `cliente.${Date.now()}@test.com`);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("cadastro público sempre cria CLIENT", function () {
+    expect(res.body.role).to.equal("CLIENT");
+  });
+}
+
+docs {
+  Cria um usuário **CLIENT**. Público (sem token).
+
+  | Campo | Regra |
+  |---|---|
+  | `name` | 2 a 120 caracteres |
+  | `email` | e-mail válido, único (comparado em minúsculas) |
+  | `password` | 8 a 72 caracteres (guardada com BCrypt) |
+
+  **201** com o usuário (sem a senha). **409 `EMAIL_ALREADY_REGISTERED`** se o e-mail já existe.
+}

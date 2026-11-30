@@ -1,0 +1,33 @@
+meta {
+  name: JSON malformado
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/solicitations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  { "title": "sem fechar"
+}
+
+tests {
+  test("status 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("code MALFORMED_REQUEST", function () {
+    expect(res.body.code).to.equal("MALFORMED_REQUEST");
+  });
+}
+
+docs {
+  Corpo que não é JSON válido. **400 `MALFORMED_REQUEST`**.
+}

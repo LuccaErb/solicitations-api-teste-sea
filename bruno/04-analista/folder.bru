@@ -1,0 +1,20 @@
+meta {
+  name: 04 - Analista: busca, análise e decisão
+  seq: 4
+}
+
+docs {
+  Rotas `/analyst/**` aceitam **ANALYST** e **ADMIN**. Para o analista vale o **coverage**:
+
+  - detalhe, início de análise e decisão de outra UF → **403 `UF_OUT_OF_COVERAGE`**;
+  - na busca, o filtro de UF é **forçado** às UFs dele: um `state` dentro do coverage restringe,
+    um `state` fora dele é ignorado;
+  - rascunhos nunca aparecem para analistas.
+
+  Fluxo de status: `SUBMITTED → IN_REVIEW (opcional) → APPROVED | REJECTED`. Uma decisão é final.
+
+  No fim, o ADMIN consulta a trilha de auditoria da solicitação SP em `GET /admin/audit-logs`.
+
+  A busca usa o **Elasticsearch**. A indexação acontece logo após cada commit, mas o índice leva
+  cerca de 1 segundo para refletir; o primeiro request desta pasta espera um pouco por isso.
+}

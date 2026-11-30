@@ -1,0 +1,32 @@
+meta {
+  name: Iniciar análise
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/analyst/solicitations/{{spId}}/start
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{analystToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("IN_REVIEW com o analista", function () {
+    expect(res.body.status).to.equal("IN_REVIEW");
+    expect(res.body.review.reviewerId).to.be.a("string");
+  });
+}
+
+docs {
+  `SUBMITTED → IN_REVIEW`, registrando quem pegou a solicitação. Etapa **opcional**: dá para
+  decidir direto de `SUBMITTED`. Depois de iniciada, só esse analista (ou um ADMIN) decide.
+  Ação auditada: `SOLICITATION_START_REVIEW`.
+}

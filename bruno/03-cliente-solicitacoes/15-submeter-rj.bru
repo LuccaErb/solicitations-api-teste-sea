@@ -1,0 +1,29 @@
+meta {
+  name: Submeter RJ
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/solicitations/{{rjId}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("SUBMITTED", function () {
+    expect(res.body.status).to.equal("SUBMITTED");
+  });
+}
+
+docs {
+  Fica `SUBMITTED` no RJ, fora do coverage da analista: usada na pasta 04.
+}

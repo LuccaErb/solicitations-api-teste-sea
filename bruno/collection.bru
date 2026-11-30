@@ -1,0 +1,40 @@
+docs {
+  # Solicitações de Atendimento - SEA
+
+  Coleção com todas as rotas da API, na ordem de um fluxo real. Cada request tem testes
+  (aba **Tests**) e uma explicação (aba **Docs**).
+
+  ## Antes de rodar
+
+  1. Suba tudo: `docker compose up -d --build` (API em `http://localhost:8080`).
+  2. No Bruno: **Open Collection** → pasta `bruno/` do repositório.
+  3. Selecione o ambiente **local** (canto superior direito).
+
+  ## Como rodar
+
+  - **Tudo de uma vez:** botão direito na coleção → **Run**. As pastas rodam em ordem e cada
+    request guarda o que a próxima precisa (tokens e ids) em variáveis de execução.
+  - **Um por um:** siga a numeração. Se pular um request, os seguintes podem ficar sem token/id.
+
+  Os e-mails do cliente e do analista ganham um sufixo com a hora, então dá para rodar a
+  coleção várias vezes sem bater em `EMAIL_ALREADY_REGISTERED`.
+
+  ## Variáveis
+
+  | Variável | De onde vem |
+  |---|---|
+  | `baseUrl`, `adminEmail`, `adminPassword`, `cepSp`, `cepRj` | ambiente **local** |
+  | `clientToken`, `otherClientToken`, `adminToken`, `analystToken` | scripts de login |
+  | `clientEmail`, `analystEmail` | gerados no primeiro request de cada um |
+  | `spId`, `rjId` | criação das solicitações |
+
+  ## O que precisa estar de pé
+
+  - **PostgreSQL** (dados) e **Elasticsearch** (busca), ambos no `docker compose`.
+  - **Internet**, porque a etapa 2 consulta o ViaCEP de verdade.
+
+  ## Formato de erro
+
+  Todo erro volta no mesmo JSON: `timestamp, status, error, code, message, path, errors[]`.
+  Os testes conferem o `code`, que é estável; a mensagem pode mudar.
+}

@@ -1,0 +1,38 @@
+meta {
+  name: Completar etapa 1 (retomar rascunho)
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/solicitations/{{spId}}/basic-data
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+body:json {
+  {
+    "serviceType": "INSTALLATION",
+    "title": "Instalação de rede na Paulista",
+    "description": "Instalação de pontos de rede no escritório do 5º andar."
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("avança para a etapa 2", function () {
+    expect(res.body.currentStep).to.equal(2);
+    expect(res.body.basicData.complete).to.equal(true);
+  });
+}
+
+docs {
+  Retoma o rascunho e completa a etapa 1. `currentStep` passa para **2**.
+}

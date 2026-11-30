@@ -1,0 +1,34 @@
+meta {
+  name: Registrar outro cliente
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Cliente Dois",
+    "email": "{{otherClientEmail}}",
+    "password": "Senha@123"
+  }
+}
+
+script:pre-request {
+  bru.setVar("otherClientEmail", `cliente2.${Date.now()}@test.com`);
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
+
+docs {
+  Um segundo cliente, usado na pasta 03 para provar que **um cliente não enxerga a solicitação
+  de outro** (404).
+}

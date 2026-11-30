@@ -1,0 +1,38 @@
+meta {
+  name: Buscar ordenado por valor
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/search
+  body: none
+  auth: bearer
+}
+
+params:query {
+  sort: estimatedValue,desc
+  status: SUBMITTED
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("valores em ordem decrescente", function () {
+    const v = res.body.content.map(i => i.estimatedValue);
+    expect(v).to.eql([...v].sort((a, b) => b - a));
+  });
+}
+
+docs {
+  Campos de `sort`: `createdAt`, `submittedAt`, `updatedAt`, `priority`, `estimatedValue`,
+  `preferredDate`, `title`. Qualquer outro → **400 `INVALID_SORT_FIELD`**.
+
+  Feito com o token do **ADMIN**, que vê todas as UFs (as duas solicitações aparecem).
+}

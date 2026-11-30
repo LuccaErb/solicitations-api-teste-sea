@@ -1,0 +1,41 @@
+meta {
+  name: Login cliente
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{clientEmail}}",
+    "password": "Senha@123"
+  }
+}
+
+script:post-response {
+  bru.setVar("clientToken", res.body.accessToken);
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("devolve um Bearer token", function () {
+    expect(res.body.tokenType).to.equal("Bearer");
+    expect(res.body.accessToken).to.be.a("string");
+  });
+}
+
+docs {
+  Troca e-mail e senha por um JWT. O script guarda o token em `clientToken`.
+
+  Resposta: `accessToken`, `tokenType` (`Bearer`), `expiresIn` (segundos) e `role`.
+  Credenciais erradas → **401 `INVALID_CREDENTIALS`** (mesma resposta para e-mail inexistente
+  e senha errada, para não revelar quais e-mails existem).
+}

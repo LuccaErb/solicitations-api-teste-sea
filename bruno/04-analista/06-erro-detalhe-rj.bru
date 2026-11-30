@@ -1,0 +1,29 @@
+meta {
+  name: Erro: detalhe de outra UF
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/analyst/solicitations/{{rjId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{analystToken}}
+}
+
+tests {
+  test("status 403", function () {
+    expect(res.status).to.equal(403);
+  });
+
+  test("code UF_OUT_OF_COVERAGE", function () {
+    expect(res.body.code).to.equal("UF_OUT_OF_COVERAGE");
+  });
+}
+
+docs {
+  Controle por **UF**: RJ fora do coverage → **403 `UF_OUT_OF_COVERAGE`**.
+}

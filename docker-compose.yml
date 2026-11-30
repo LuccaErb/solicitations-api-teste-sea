@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sea-postgres
+    environment:
+      POSTGRES_DB: solicitations
+      POSTGRES_USER: ${DB_USER:-sea}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sea}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sea} -d solicitations"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    container_name: sea-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  app:
+    build: .
+    container_name: sea-solicitations-api
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/solicitations
+      DB_USER: ${DB_USER:-sea}
+      DB_PASSWORD: ${DB_PASSWORD:-sea}
+      ELASTICSEARCH_URIS: http://elasticsearch:9200
+      JWT_SECRET: ${JWT_SECRET:-wU4VmrFT-vHZ85v0pmpASlUOwNFS8pOXYBjiz_as4PDe-vHAqZ1YDhZPFBjugv90}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@sea.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  pgdata:
+  esdata:

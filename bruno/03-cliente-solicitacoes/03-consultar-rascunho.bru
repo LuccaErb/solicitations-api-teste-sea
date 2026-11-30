@@ -1,0 +1,29 @@
+meta {
+  name: Consultar rascunho
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/solicitations/{{spId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clientToken}}
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("ainda não pode submeter", function () {
+    expect(res.body.readyToSubmit).to.equal(false);
+  });
+}
+
+docs {
+  Mostra o estado atual: etapas com `complete`, `currentStep`, `readyToSubmit` e `pendingIssues`.
+}
