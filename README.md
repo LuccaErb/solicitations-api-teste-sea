@@ -1,4 +1,4 @@
-# Solicitações de Atendimento — API REST
+# Solicitações de Atendimento API REST
 
 Desafio Backend SEA · **Java 21 + Spring Boot 3.3** · Gradle · PostgreSQL · Elasticsearch · JWT · AOP · Docker Compose
 
