@@ -251,7 +251,13 @@ com.sea.solicitations
 
 **Princípios aplicados**
 - **DRY**: `SolicitationRules` é a única fonte das regras de completude (currentStep, pendências e submit); `SearchFilter` valida UF e período na construção; `SolicitationAccessPolicy` concentra "quem vê o quê" (detalhe, ações e busca).
-- **SRP**: cada serviço cuida de um perfil (cliente, analista); busca, CEP, token e auditoria em classes próprias; tradução para HTTP só no `GlobalExceptionHandler`.
+- **SOLID**:
+  - **S (responsabilidade única)**: cada serviço cuida de um perfil (cliente, analista); `SolicitationAccessPolicy` só decide "quem vê o quê"; busca, indexação, CEP, token e auditoria em classes próprias; tradução para HTTP só no `GlobalExceptionHandler`.
+  - **O (aberto/fechado)**: auditar uma ação nova é só anotar o método com `@Audit`, sem mexer no `AuditAspect`; um erro novo é uma constante no `ErrorCode`, sem mexer no handler; reagir a mudanças na solicitação é criar outro ouvinte do `SolicitationChangedEvent`, sem mexer no serviço que publica.
+  - **L (substituição de Liskov)**: o `ViaCepClient` e o mock dos testes cumprem o mesmo contrato do `CepClient` (devolvem o endereço ou lançam `CEP_NOT_FOUND`/`CEP_SERVICE_UNAVAILABLE`), e o serviço funciona igual com qualquer um. É o princípio menos presente, porque o projeto evita herança.
+  - **I (segregação de interfaces)**: repositórios estendem `Repository` e declaram só os métodos usados, em vez de herdar os do `JpaRepository`; `CepClient` tem um método só.
+  - **D (inversão de dependência)**: o serviço depende da interface `CepClient`, não do cliente HTTP; dependências chegam pelo construtor; o serviço não conhece o Elasticsearch, só publica um evento. Limite consciente: os serviços usam os repositórios do Spring Data direto, sem uma interface própria do domínio no meio.
+
 ---
 
 ## Testes
