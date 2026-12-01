@@ -113,7 +113,7 @@ A trilha de auditoria fica na tabela `audit_logs` do PostgreSQL.
 ## Regras de negócio implementadas
 
 **Etapas e rascunho**
-- Cada etapa é um `PUT` independente; campos podem ser enviados parcialmente. O que vem no request é validado no **formato** (Bean Validation, com trim); a **obrigatoriedade** é verificada para concluir a etapa.
+- Cada etapa é um `PUT` independente; campos podem ser enviados parcialmente. Cada regra é validada **num lugar só**: tamanho, formato e valor mínimo ficam no DTO (Bean Validation, com trim), e o domínio (`SolicitationRules`) confere só a **obrigatoriedade** para concluir a etapa e as regras que envolvem mais de um campo, como HIGH ⇒ valor ≥ 100.
 - `currentStep` = primeira etapa incompleta (1, 2, 3) ou **4** quando todas estão completas (pronta para submit). Ele é sempre recalculado a partir dos dados, então "continuar de onde parou" é só ler a solicitação.
 - **Não é possível pular etapas**: preencher a etapa N exige as anteriores completas (`409 STEP_LOCKED`).
 - Só é possível editar em **DRAFT** (`409 SOLICITATION_NOT_EDITABLE`).
