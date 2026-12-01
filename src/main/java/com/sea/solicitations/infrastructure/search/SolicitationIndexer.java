@@ -23,7 +23,7 @@ class SolicitationIndexer {
         try {
             documents.save(SolicitationDocument.from(event.solicitation()));
         } catch (RuntimeException e) {
-            log.error("Falha ao indexar a solicitação {} no Elasticsearch", event.solicitation().getId(), e);
+            log.error("Failed to index solicitation {} in Elasticsearch", event.solicitation().getId(), e);
         }
     }
 }

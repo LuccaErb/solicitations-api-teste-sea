@@ -22,7 +22,7 @@ class ErrorCatalogTest {
 
     @Test
     void should_FillMessageTemplate_When_ArgumentsAreGiven() {
-        assertEquals("Conclua a etapa 1 antes de preencher a etapa 3.", ErrorCode.STEP_LOCKED.message(1, 3));
+        assertEquals("Complete step 1 before filling in step 3.", ErrorCode.STEP_LOCKED.message(1, 3));
         assertEquals("E-mail já cadastrado.", ErrorCode.EMAIL_ALREADY_REGISTERED.message());
     }
 
@@ -31,11 +31,11 @@ class ErrorCatalogTest {
         BusinessException ex = new BusinessException(ErrorCode.UF_OUT_OF_COVERAGE, "RJ");
         assertEquals("UF_OUT_OF_COVERAGE", ex.getError().name());
         assertEquals(HttpStatus.FORBIDDEN, ex.getError().status());
-        assertEquals("A UF RJ não está no seu coverage.", ex.getMessage());
+        assertEquals("UF RJ is not in your coverage.", ex.getMessage());
         assertTrue(ex.getIssues().isEmpty());
 
         BusinessException withIssues = new BusinessException(ErrorCode.INVALID_COVERAGE,
-                List.of(FieldIssue.of("coverageUfs", "UF inválida: XX.")));
+                List.of(FieldIssue.of("coverageUfs", "Invalid UF: XX.")));
         assertEquals(1, withIssues.getIssues().size());
     }
 }

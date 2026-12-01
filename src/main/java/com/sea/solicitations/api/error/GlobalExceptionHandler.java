@@ -70,8 +70,8 @@ public class GlobalExceptionHandler implements AuthenticationEntryPoint, AccessD
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
         if (ex.getCause() instanceof MismatchedInputException mie && !mie.getPath().isEmpty()) {
             String detail = mie instanceof InvalidFormatException ife && ife.getTargetType() != null && ife.getTargetType().isEnum()
-                    ? "Valor '" + ife.getValue() + "' inválido. Aceitos: " + enumValues(ife.getTargetType())
-                    : "Tipo ou formato inválido.";
+                    ? "Invalid value '" + ife.getValue() + "'. Accepted: " + enumValues(ife.getTargetType())
+                    : "Invalid type or format.";
             return respond(ErrorCode.MALFORMED_REQUEST, request, List.of(FieldIssue.of(path(mie), detail)));
         }
         return respond(ErrorCode.MALFORMED_REQUEST, request, List.of());
@@ -79,16 +79,16 @@ public class GlobalExceptionHandler implements AuthenticationEntryPoint, AccessD
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
-        String detail = "Valor '" + ex.getValue() + "' inválido.";
+        String detail = "Invalid value '" + ex.getValue() + "'.";
         if (ex.getRequiredType() != null && ex.getRequiredType().isEnum()) {
-            detail += " Aceitos: " + enumValues(ex.getRequiredType());
+            detail += " Accepted: " + enumValues(ex.getRequiredType());
         }
         return respond(ErrorCode.INVALID_PARAMETER, request, List.of(FieldIssue.of(ex.getName(), detail)));
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiError> handleMissingParam(MissingServletRequestParameterException ex, HttpServletRequest request) {
-        return respond(ErrorCode.INVALID_PARAMETER, request, List.of(FieldIssue.of(ex.getParameterName(), "obrigatório")));
+        return respond(ErrorCode.INVALID_PARAMETER, request, List.of(FieldIssue.of(ex.getParameterName(), "is required")));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -113,7 +113,7 @@ public class GlobalExceptionHandler implements AuthenticationEntryPoint, AccessD
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
-        log.warn("Violação de integridade: {}", ex.getMostSpecificCause().getMessage());
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
         return respond(ErrorCode.DATA_INTEGRITY_VIOLATION, request, List.of());
     }
 
@@ -138,7 +138,7 @@ public class GlobalExceptionHandler implements AuthenticationEntryPoint, AccessD
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
-        log.error("Erro inesperado em {} {}", request.getMethod(), request.getRequestURI(), ex);
+        log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), ex);
         return respond(ErrorCode.INTERNAL_ERROR, request, List.of());
     }
 

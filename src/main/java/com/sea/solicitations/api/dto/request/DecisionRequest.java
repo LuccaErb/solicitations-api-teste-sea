@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 
 public record DecisionRequest(
         @NotNull Decision decision,
-        @NotBlank @Size(min = 10, max = 1000, message = "deve ter entre 10 e 1000 caracteres") String comment) {
+        @NotBlank @Size(min = 10, max = 1000, message = "size must be between 10 and 1000") String comment) {
 
     public DecisionRequest {
         comment = comment == null ? null : comment.strip();

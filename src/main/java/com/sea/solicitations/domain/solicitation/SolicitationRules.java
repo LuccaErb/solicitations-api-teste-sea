@@ -56,56 +56,56 @@ public final class SolicitationRules {
     static List<FieldIssue> basicData(BasicData data) {
         List<FieldIssue> issues = new ArrayList<>();
         if (data.serviceType() == null) {
-            issues.add(issue(STEP_BASIC_DATA, "serviceType", "Tipo de serviço é obrigatório."));
+            issues.add(issue(STEP_BASIC_DATA, "serviceType", "Service type is required."));
         }
-        required(issues, STEP_BASIC_DATA, "title", data.title(), "Título é obrigatório.");
-        required(issues, STEP_BASIC_DATA, "description", data.description(), "Descrição é obrigatória.");
+        required(issues, STEP_BASIC_DATA, "title", data.title(), "Title is required.");
+        required(issues, STEP_BASIC_DATA, "description", data.description(), "Description is required.");
         return issues;
     }
 
     static List<FieldIssue> address(Address address) {
         List<FieldIssue> issues = new ArrayList<>();
         if (isBlank(address.cep())) {
-            issues.add(issue(STEP_ADDRESS, "cep", "CEP é obrigatório."));
+            issues.add(issue(STEP_ADDRESS, "cep", "CEP is required."));
             return issues;
         }
         if (isBlank(address.city()) || isBlank(address.state())) {
-            issues.add(issue(STEP_ADDRESS, "cep", "CEP não foi validado no serviço de CEP."));
+            issues.add(issue(STEP_ADDRESS, "cep", "CEP was not validated by the CEP service."));
         }
-        required(issues, STEP_ADDRESS, "number", address.number(), "Número é obrigatório.");
+        required(issues, STEP_ADDRESS, "number", address.number(), "Number is required.");
         return issues;
     }
 
     static List<FieldIssue> confirmation(Confirmation c, LocalDate today) {
         List<FieldIssue> issues = new ArrayList<>();
         if (c.priority() == null) {
-            issues.add(issue(STEP_CONFIRMATION, "priority", "Prioridade é obrigatória."));
+            issues.add(issue(STEP_CONFIRMATION, "priority", "Priority is required."));
         }
         preferredDateIssue(c.preferredDate(), today).ifPresent(issues::add);
         estimatedValueIssue(c.estimatedValue(), c.priority()).ifPresent(issues::add);
         if (!c.termsAccepted()) {
-            issues.add(issue(STEP_CONFIRMATION, "termsAccepted", "É necessário aceitar os termos."));
+            issues.add(issue(STEP_CONFIRMATION, "termsAccepted", "The terms must be accepted."));
         }
         return issues;
     }
 
     private static Optional<FieldIssue> preferredDateIssue(LocalDate date, LocalDate today) {
         if (date == null) {
-            return Optional.of(issue(STEP_CONFIRMATION, "preferredDate", "Data preferencial é obrigatória."));
+            return Optional.of(issue(STEP_CONFIRMATION, "preferredDate", "Preferred date is required."));
         }
         if (date.isBefore(today)) {
-            return Optional.of(issue(STEP_CONFIRMATION, "preferredDate", "Data preferencial não pode estar no passado."));
+            return Optional.of(issue(STEP_CONFIRMATION, "preferredDate", "Preferred date cannot be in the past."));
         }
         return Optional.empty();
     }
 
     private static Optional<FieldIssue> estimatedValueIssue(BigDecimal value, Priority priority) {
         if (value == null) {
-            return Optional.of(issue(STEP_CONFIRMATION, "estimatedValue", "Valor estimado é obrigatório."));
+            return Optional.of(issue(STEP_CONFIRMATION, "estimatedValue", "Estimated value is required."));
         }
         if (priority == Priority.HIGH && value.compareTo(HIGH_PRIORITY_MIN_VALUE) < 0) {
             return Optional.of(issue(STEP_CONFIRMATION, "estimatedValue",
-                    "Para prioridade HIGH o valor estimado deve ser maior ou igual a 100."));
+                    "For HIGH priority the estimated value must be at least 100."));
         }
         return Optional.empty();
     }

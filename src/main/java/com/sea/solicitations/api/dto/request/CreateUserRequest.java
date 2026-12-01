@@ -15,7 +15,7 @@ import jakarta.validation.constraints.Size;
 public record CreateUserRequest(
         @Schema(example = "Ana Analista") @NotBlank @Size(min = 2, max = 120) String name,
         @Schema(example = "ana@sea.local") @NotBlank @Email @Size(max = 160) String email,
-        @Schema(example = "Senha@123") @NotBlank @Size(min = 8, max = 72, message = "deve ter entre 8 e 72 caracteres") String password,
+        @Schema(example = "Senha@123") @NotBlank @Size(min = 8, max = 72, message = "size must be between 8 and 72") String password,
         @Schema(allowableValues = {"ANALYST", "ADMIN"}, example = "ANALYST") @NotNull Role role,
         @ArraySchema(schema = @Schema(example = "SP"), arraySchema = @Schema(description = "UFs atendidas; só para ANALYST"))
         Set<String> coverageUfs) {

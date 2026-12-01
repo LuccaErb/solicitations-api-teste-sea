@@ -135,12 +135,12 @@ A trilha de auditoria fica na tabela `audit_logs` do PostgreSQL.
   "status": 422,
   "error": "Unprocessable Entity",
   "code": "SUBMISSION_INCOMPLETE",
-  "message": "A solicitação não pode ser submetida. Etapas com pendências: 2, 3.",
+  "message": "The solicitation cannot be submitted. Steps with pending issues: 2, 3.",
   "path": "/solicitations/7b1c.../submit",
   "errors": [
-    { "field": "cep", "message": "CEP é obrigatório.", "step": 2 },
-    { "field": "estimatedValue", "message": "Para prioridade HIGH o valor estimado deve ser maior ou igual a 100.", "step": 3 },
-    { "field": "termsAccepted", "message": "É necessário aceitar os termos.", "step": 3 }
+    { "field": "cep", "message": "CEP is required.", "step": 2 },
+    { "field": "estimatedValue", "message": "For HIGH priority the estimated value must be at least 100.", "step": 3 },
+    { "field": "termsAccepted", "message": "The terms must be accepted.", "step": 3 }
   ]
 }
 ```
@@ -194,11 +194,11 @@ Todas as respostas de erro têm o mesmo formato (`ApiError`): `timestamp, status
 | 422 | Regra de negócio sobre o conteúdo | `SUBMISSION_INCOMPLETE`, `CEP_NOT_FOUND` |
 | 503 | Dependência externa | `CEP_SERVICE_UNAVAILABLE` |
 
-**Catálogo de erros.** Nenhum `throw` escreve código ou mensagem à mão: o enum `ErrorCode` reúne, em cada constante, **código + status HTTP + mensagem**, agrupados por assunto (requisição, autenticação, usuários, solicitação). Modelos e serviços lançam sempre a mesma `BusinessException`, e o `GlobalExceptionHandler` só copia status e mensagem para o JSON. O mesmo handler também responde os 401/403 dos filtros do Spring Security, então todo erro da API sai de uma classe só.
+**Catálogo de erros.** Nenhum `throw` escreve código ou mensagem à mão: o enum `ErrorCode` reúne, em cada constante, **código + status HTTP + mensagem**, agrupados por assunto (requisição, autenticação, usuários, solicitação). Modelos e serviços lançam sempre a mesma `BusinessException`, e o `GlobalExceptionHandler` só copia status e mensagem para o JSON. O mesmo handler também responde os 401/403 dos filtros do Spring Security, então todo erro da API sai de uma classe só. As mensagens são em inglês, como os nomes dos campos e os códigos.
 
 ```java
 throw new BusinessException(ErrorCode.EMAIL_ALREADY_REGISTERED);
-throw new BusinessException(ErrorCode.STEP_LOCKED, currentStep, step); // "Conclua a etapa %d antes de preencher a etapa %d."
+throw new BusinessException(ErrorCode.STEP_LOCKED, currentStep, step); // "Complete step %d before filling in step %d."
 ```
 
 Enum inválido informa os valores aceitos (ex.: `Valor 'URGENT' inválido. Aceitos: LOW, MEDIUM, HIGH`). Concorrência é tratada com **lock otimista** (`@Version`).

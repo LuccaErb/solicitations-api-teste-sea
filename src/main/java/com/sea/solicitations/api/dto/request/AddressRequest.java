@@ -5,10 +5,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record AddressRequest(
-        @NotBlank @Pattern(regexp = "\\d{5}-?\\d{3}", message = "deve estar no formato 00000-000 ou 00000000") String cep,
-        @Size(min = 1, max = 20, message = "deve ter entre 1 e 20 caracteres")
-        @Pattern(regexp = "[0-9A-Za-z/ -]+", message = "aceita apenas letras, números, espaço, '/' e '-' (ex.: 12A)") String number,
-        @Size(max = 120, message = "deve ter no máximo 120 caracteres") String complement) {
+        @NotBlank @Pattern(regexp = "\\d{5}-?\\d{3}", message = "must match 00000-000 or 00000000") String cep,
+        @Size(min = 1, max = 20, message = "size must be between 1 and 20")
+        @Pattern(regexp = "[0-9A-Za-z/ -]+", message = "accepts only letters, digits, space, '/' and '-' (e.g. 12A)") String number,
+        @Size(max = 120, message = "size must be at most 120") String complement) {
 
     public AddressRequest {
         cep = cep == null ? null : cep.strip();

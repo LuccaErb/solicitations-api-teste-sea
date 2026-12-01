@@ -50,7 +50,7 @@ class ViaCepClient implements CepClient {
         } catch (HttpClientErrorException e) {
             throw notFound(cep);
         } catch (RestClientException e) {
-            log.warn("Falha ao consultar ViaCEP para {}: {}", cep, e.getMessage());
+            log.warn("ViaCEP lookup failed for {}: {}", cep, e.getMessage());
             throw new BusinessException(ErrorCode.CEP_SERVICE_UNAVAILABLE);
         }
         if (response == null || response.notFound()) {

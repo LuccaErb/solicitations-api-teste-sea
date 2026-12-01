@@ -12,8 +12,8 @@ import jakarta.validation.constraints.Digits;
 public record ConfirmationRequest(
         Priority priority,
         LocalDate preferredDate,
-        @DecimalMin(value = "0.00", message = "deve ser maior ou igual a 0")
-        @Digits(integer = 13, fraction = 2, message = "deve ter no máximo 2 casas decimais") BigDecimal estimatedValue,
+        @DecimalMin(value = "0.00", message = "must be greater than or equal to 0")
+        @Digits(integer = 13, fraction = 2, message = "must have at most 2 decimal places") BigDecimal estimatedValue,
         Boolean termsAccepted) {
 
     public Confirmation toDomain() {

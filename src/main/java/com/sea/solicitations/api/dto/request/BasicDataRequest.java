@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Size;
 
 public record BasicDataRequest(
         ServiceType serviceType,
-        @Size(min = 3, max = 80, message = "deve ter entre 3 e 80 caracteres") String title,
-        @Size(min = 20, max = 1000, message = "deve ter entre 20 e 1000 caracteres") String description) {
+        @Size(min = 3, max = 80, message = "size must be between 3 and 80") String title,
+        @Size(min = 20, max = 1000, message = "size must be between 20 and 1000") String description) {
 
     public BasicDataRequest {
         title = title == null ? null : title.strip();

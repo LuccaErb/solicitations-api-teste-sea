@@ -12,7 +12,7 @@ public record JwtProperties(String secret, String issuer, Duration ttl) {
 
     public JwtProperties {
         if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
-            throw new IllegalStateException("app.security.jwt.secret deve ter pelo menos 32 bytes (HS256).");
+            throw new IllegalStateException("app.security.jwt.secret must be at least 32 bytes long (HS256).");
         }
     }
 }

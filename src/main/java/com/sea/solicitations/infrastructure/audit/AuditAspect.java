@@ -72,7 +72,7 @@ public class AuditAspect {
             log.info("audit action={} outcome={} actor={} role={} target={}:{} error={} durationMs={}",
                     audit.action(), outcome, actor.id(), actor.role(), audit.targetType(), targetId, errorCode, durationMs);
         } catch (RuntimeException e) {
-            log.error("Falha ao registrar auditoria da ação {}", audit.action(), e);
+            log.error("Failed to record audit for action {}", audit.action(), e);
         }
     }
 
