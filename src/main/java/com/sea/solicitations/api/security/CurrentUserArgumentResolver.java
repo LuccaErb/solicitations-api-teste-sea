@@ -45,10 +45,6 @@ class CurrentUserArgumentResolver implements HandlerMethodArgumentResolver, WebM
         if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt)) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        try {
-            return authService.loadAuthenticatedUser(UUID.fromString(jwt.getSubject()));
-        } catch (IllegalArgumentException | NullPointerException e) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED);
-        }
+        return authService.loadAuthenticatedUser(UUID.fromString(jwt.getSubject()));
     }
 }

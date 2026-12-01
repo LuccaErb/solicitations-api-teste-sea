@@ -21,12 +21,7 @@ class AdminBootstrap implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (properties.email() == null || properties.password() == null) {
-            log.warn("app.bootstrap.admin não configurado: nenhum ADMIN inicial será criado.");
-            return;
-        }
-        String name = properties.name() == null ? "Administrador" : properties.name();
-        if (adminUserService.ensureInitialAdmin(name, properties.email(), properties.password())) {
+        if (adminUserService.ensureInitialAdmin(properties.name(), properties.email(), properties.password())) {
             log.info("ADMIN inicial criado: {}", properties.email());
         }
     }

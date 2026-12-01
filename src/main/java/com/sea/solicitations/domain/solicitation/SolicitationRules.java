@@ -58,8 +58,8 @@ public final class SolicitationRules {
         if (data.serviceType() == null) {
             issues.add(issue(STEP_BASIC_DATA, "serviceType", "Tipo de serviço é obrigatório."));
         }
-        lengthBetween(issues, STEP_BASIC_DATA, "title", data.title(), 3, 80, "Título");
-        lengthBetween(issues, STEP_BASIC_DATA, "description", data.description(), 20, 1000, "Descrição");
+        required(issues, STEP_BASIC_DATA, "title", data.title(), "Título é obrigatório.");
+        required(issues, STEP_BASIC_DATA, "description", data.description(), "Descrição é obrigatória.");
         return issues;
     }
 
@@ -72,7 +72,7 @@ public final class SolicitationRules {
         if (isBlank(address.city()) || isBlank(address.state())) {
             issues.add(issue(STEP_ADDRESS, "cep", "CEP não foi validado no serviço de CEP."));
         }
-        lengthBetween(issues, STEP_ADDRESS, "number", address.number(), 1, 20, "Número");
+        required(issues, STEP_ADDRESS, "number", address.number(), "Número é obrigatório.");
         return issues;
     }
 
@@ -103,9 +103,6 @@ public final class SolicitationRules {
         if (value == null) {
             return Optional.of(issue(STEP_CONFIRMATION, "estimatedValue", "Valor estimado é obrigatório."));
         }
-        if (value.signum() < 0) {
-            return Optional.of(issue(STEP_CONFIRMATION, "estimatedValue", "Valor estimado deve ser maior ou igual a 0."));
-        }
         if (priority == Priority.HIGH && value.compareTo(HIGH_PRIORITY_MIN_VALUE) < 0) {
             return Optional.of(issue(STEP_CONFIRMATION, "estimatedValue",
                     "Para prioridade HIGH o valor estimado deve ser maior ou igual a 100."));
@@ -113,15 +110,9 @@ public final class SolicitationRules {
         return Optional.empty();
     }
 
-    private static void lengthBetween(List<FieldIssue> issues, int step, String field, String value,
-                                      int min, int max, String label) {
+    private static void required(List<FieldIssue> issues, int step, String field, String value, String message) {
         if (isBlank(value)) {
-            issues.add(issue(step, field, label + " é obrigatório."));
-            return;
-        }
-        int length = value.trim().length();
-        if (length < min || length > max) {
-            issues.add(issue(step, field, label + " deve ter entre " + min + " e " + max + " caracteres."));
+            issues.add(issue(step, field, message));
         }
     }
 

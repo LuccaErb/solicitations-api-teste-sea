@@ -91,13 +91,7 @@ public class AuditAspect {
     private static Actor currentActor() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth instanceof JwtAuthenticationToken jwtAuth) {
-            UUID id;
-            try {
-                id = UUID.fromString(jwtAuth.getName());
-            } catch (IllegalArgumentException e) {
-                id = null;
-            }
-            return new Actor(id, jwtAuth.getToken().getClaimAsString(JwtProperties.ROLE_CLAIM));
+            return new Actor(UUID.fromString(jwtAuth.getName()), jwtAuth.getToken().getClaimAsString(JwtProperties.ROLE_CLAIM));
         }
         return new Actor(null, "ANONYMOUS");
     }

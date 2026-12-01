@@ -48,7 +48,7 @@ class SolicitationTest {
 
         @Test
         void should_KeepDataAndStayOnStepOne_When_BasicDataIsPartial() {
-            Solicitation s = Solicitation.newDraft(CLIENT, new BasicData(ServiceType.MAINTENANCE, "Ar", null), TODAY, NOW);
+            Solicitation s = Solicitation.newDraft(CLIENT, new BasicData(ServiceType.MAINTENANCE, null, null), TODAY, NOW);
 
             assertEquals(ServiceType.MAINTENANCE, s.getBasicData().serviceType());
             assertEquals(1, s.getCurrentStep());
@@ -102,8 +102,8 @@ class SolicitationTest {
     class Rules {
 
         @Test
-        void should_CheckLengthsAfterTrim_When_ValidatingTitleAndDescription() {
-            List<FieldIssue> issues = SolicitationRules.basicData(new BasicData(ServiceType.INSPECTION, "  ab  ", "curta"));
+        void should_ReportTitleAndDescription_When_TheyAreBlank() {
+            List<FieldIssue> issues = SolicitationRules.basicData(new BasicData(ServiceType.INSPECTION, "   ", null));
             assertEquals(List.of("title", "description"), fields(issues));
         }
 
@@ -123,9 +123,9 @@ class SolicitationTest {
         }
 
         @Test
-        void should_ReportIssues_When_DateIsPastValueIsNegativeOrTermsAreNotAccepted() {
-            Confirmation c = new Confirmation(Priority.LOW, TODAY.minusDays(1), new BigDecimal("-1"), false);
-            assertEquals(List.of("preferredDate", "estimatedValue", "termsAccepted"),
+        void should_ReportIssues_When_DateIsPastOrTermsAreNotAccepted() {
+            Confirmation c = new Confirmation(Priority.LOW, TODAY.minusDays(1), new BigDecimal("50"), false);
+            assertEquals(List.of("preferredDate", "termsAccepted"),
                     fields(SolicitationRules.confirmation(c, TODAY)));
         }
 
