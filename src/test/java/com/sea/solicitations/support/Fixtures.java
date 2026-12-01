@@ -8,16 +8,15 @@ import java.time.ZoneId;
 import java.util.Set;
 import java.util.UUID;
 
-import com.sea.solicitations.shared.security.AuthenticatedUser;
-import com.sea.solicitations.shared.security.Role;
-import com.sea.solicitations.solicitation.model.Address;
-import com.sea.solicitations.solicitation.model.BasicData;
-import com.sea.solicitations.solicitation.model.Confirmation;
-import com.sea.solicitations.solicitation.model.Priority;
-import com.sea.solicitations.solicitation.model.ServiceType;
-import com.sea.solicitations.solicitation.model.Solicitation;
+import com.sea.solicitations.application.security.AuthenticatedUser;
+import com.sea.solicitations.domain.solicitation.Address;
+import com.sea.solicitations.domain.solicitation.BasicData;
+import com.sea.solicitations.domain.solicitation.Confirmation;
+import com.sea.solicitations.domain.solicitation.Priority;
+import com.sea.solicitations.domain.solicitation.ServiceType;
+import com.sea.solicitations.domain.solicitation.Solicitation;
+import com.sea.solicitations.domain.user.Role;
 
-/** Dados de teste compartilhados (relógio fixo e solicitações em cada fase do fluxo). */
 public final class Fixtures {
 
     public static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-27T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));

@@ -1,8 +1,7 @@
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
 
-# Camada de dependências: só muda quando o build muda
-COPY gradlew settings.gradle build.gradle ./
+COPY gradlew settings.gradle build.gradle lombok.config ./
 COPY gradle ./gradle
 RUN chmod +x gradlew && ./gradlew --no-daemon -q dependencies > /dev/null
 

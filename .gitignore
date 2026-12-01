@@ -1,32 +1,26 @@
-# Gradle
 .gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
 
-# IntelliJ IDEA
 .idea/
 *.iml
 *.ipr
 *.iws
 out/
 
-# Eclipse / VS Code
 .classpath
 .project
 .settings/
 bin/
 .vscode/
 
-# Variáveis locais (os padrões ficam no docker-compose.yml)
 .env
 .env.*
 
-# Logs e dumps da JVM
 *.log
 hs_err_pid*
 replay_pid*
 
-# Sistema operacional
 .DS_Store
 Thumbs.db
 desktop.ini

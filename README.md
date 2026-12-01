@@ -2,7 +2,7 @@
 
 Desafio Backend SEA · **Java 21 + Spring Boot 3.3** · Gradle · PostgreSQL · Elasticsearch · JWT · AOP · Docker Compose
 
-Monólito modular com camadas simples em cada módulo (`model` → `repository` → `service` → `web`): entidades JPA com as regras de negócio dentro, serviços orquestrando, controllers finos.
+Monólito em camadas (`api` → `application` → `domain`, com `infrastructure` para banco, busca, CEP e segurança): entidades JPA com as regras de negócio dentro, serviços orquestrando, controllers finos.
 
 API para o ciclo de vida de uma **Solicitação de Atendimento**: o cliente preenche em 3 etapas (com rascunho que pode ser retomado), submete, e um analista da UF correspondente analisa e decide. Solicitações são indexadas no Elasticsearch para busca com filtros, e as ações críticas ficam numa trilha de auditoria via AOP.
 
@@ -168,12 +168,12 @@ Métodos de serviço anotados com `@Audit` são interceptados pelo `AuditAspect`
 
 ```java
 @Audit(action = "SOLICITATION_SUBMIT", targetType = "SOLICITATION", targetId = "#id")
-public SolicitationResponse submit(AuthenticatedUser user, UUID id) { ... }
+public Solicitation submit(AuthenticatedUser user, UUID id) { ... }
 ```
 
 - Registra ator (id + role do JWT), ação, alvo (expressão **SpEL** sobre os parâmetros ou `#result`), resultado `SUCCESS/FAILURE`, código do erro e duração.
-- Grava na tabela `audit_logs` **depois** que a transação de negócio terminou (o aspecto roda por fora dela): tentativas que falham (ex.: submit incompleto) continuam registradas mesmo com rollback do negócio.
-- O aspecto roda **por fora** da transação de negócio (`@Order(HIGHEST_PRECEDENCE)`), então um SUCCESS só é registrado depois do commit.
+- O aspecto roda **por fora** da transação de negócio (`@Order(HIGHEST_PRECEDENCE)`) e grava em `audit_logs` numa transação própria: um SUCCESS só é registrado depois do commit, e tentativas que falham (ex.: submit incompleto) continuam registradas mesmo com rollback do negócio.
+- O pointcut é `@Around("@annotation(Audit)")` e a anotação é lida da assinatura do método. Recebê-la como parâmetro do advice (`@annotation(audit)`) não funciona com `HIGHEST_PRECEDENCE`: o aspecto roda antes do interceptor do Spring que faz esse vínculo, e toda rota auditada respondia 500.
 - Falha na auditoria nunca derruba a operação de negócio.
 - Ações auditadas: `USER_REGISTER`, `ADMIN_CREATE_USER`, `SOLICITATION_CREATE`, `SOLICITATION_SUBMIT`, `SOLICITATION_START_REVIEW`, `SOLICITATION_DECIDE`.
 - Consulta: o ADMIN lista a trilha em `GET /admin/audit-logs` (ex.: `?targetId=<id da solicitação>` mostra o histórico dela). Também dá para ver direto na tabela ou no log da aplicação (linhas `audit action=...`).
@@ -194,7 +194,7 @@ Todas as respostas de erro têm o mesmo formato (`ApiError`): `timestamp, status
 | 422 | Regra de negócio sobre o conteúdo | `SUBMISSION_INCOMPLETE`, `CEP_NOT_FOUND` |
 | 503 | Dependência externa | `CEP_SERVICE_UNAVAILABLE` |
 
-**Catálogo de erros.** Nenhum `throw` escreve código ou mensagem à mão: o enum `ErrorCode` reúne, em cada constante, **código + status HTTP + mensagem**, agrupados por assunto (requisição, autenticação, identity, solicitation). Modelos e serviços lançam sempre a mesma `BusinessException`, e o `GlobalExceptionHandler` só copia status e mensagem para o JSON. O mesmo handler também responde os 401/403 dos filtros do Spring Security, então todo erro da API sai de uma classe só.
+**Catálogo de erros.** Nenhum `throw` escreve código ou mensagem à mão: o enum `ErrorCode` reúne, em cada constante, **código + status HTTP + mensagem**, agrupados por assunto (requisição, autenticação, usuários, solicitação). Modelos e serviços lançam sempre a mesma `BusinessException`, e o `GlobalExceptionHandler` só copia status e mensagem para o JSON. O mesmo handler também responde os 401/403 dos filtros do Spring Security, então todo erro da API sai de uma classe só.
 
 ```java
 throw new BusinessException(ErrorCode.EMAIL_ALREADY_REGISTERED);
@@ -207,43 +207,47 @@ Enum inválido informa os valores aceitos (ex.: `Valor 'URGENT' inválido. Aceit
 
 ## Arquitetura
 
-**Monólito modular** (um único módulo Gradle) organizado por assunto, com **camadas simples** dentro de cada módulo. Como o desafio não pede evolução futura nem troca de tecnologia, evitei portas/adapters.
+**Monólito em camadas** (um único módulo Gradle). Cada pacote de primeiro nível é uma camada, e a dependência vai sempre para dentro: `api` usa `application`, que usa `domain`; `infrastructure` fornece o que é técnico (Spring Data, Elasticsearch, ViaCEP, JWT, AOP).
 
 ```
 com.sea.solicitations
-├── shared/                         comum aos módulos
-│   ├── error/                      ErrorCode (catálogo), BusinessException, FieldIssue, ApiError,
-│   │                               GlobalExceptionHandler (todo JSON de erro, inclusive 401/403)
-│   ├── security/                   Role, AuthenticatedUser, @CurrentUser, SecurityConfig (JWT)
-│   ├── config/                     Clock, OpenAPI
+├── api/                            entrada HTTP
+│   ├── controller/                 Auth, AdminUser, ClientSolicitation, AnalystSolicitation, AuditLog
+│   ├── dto/request, dto/response   records com Bean Validation; a entidade nunca sai na resposta
+│   ├── error/                      GlobalExceptionHandler (todo JSON de erro, inclusive 401/403), ApiError
+│   └── security/                   @CurrentUser + CurrentUserArgumentResolver (usuário recarregado do banco)
+├── application/                    casos de uso
+│   ├── service/                    AuthService, AdminUserService, ClientSolicitationService,
+│   │                               AnalystSolicitationService, SolicitationAccessPolicy ("quem vê o quê")
+│   ├── search/                     SearchFilter, SearchSort, SearchScope (parâmetros e escopo da busca)
+│   ├── event/                      SolicitationChangedEvent
+│   └── security/                   AuthenticatedUser (quem executa o caso de uso)
+├── domain/                         regras de negócio
+│   ├── solicitation/               Solicitation (@Entity com as regras), BasicData, Address, Confirmation,
+│   │                               Review, SolicitationRules, SolicitationStatus, Priority, ServiceType, Decision
+│   ├── user/                       User (@Entity), Role
+│   ├── audit/                      AuditLog (@Entity)
+│   ├── exception/                  ErrorCode (catálogo), BusinessException, FieldIssue
 │   └── BrazilianStates
-├── identity/                       usuários, cadastro, login, criação de analistas
-│   ├── model/                      User (@Entity)
-│   ├── repository/                 UserRepository (Spring Data)
-│   ├── service/                    AuthService, AdminUserService
-│   ├── security/                   TokenService (JWT), CurrentUserArgumentResolver
-│   ├── config/                     AdminBootstrap (ADMIN inicial)
-│   └── web/                        AuthController, AdminUserController, dto/request, dto/response
-├── solicitation/                   núcleo do negócio
-│   ├── model/                      Solicitation (@Entity com as regras), BasicData, Address, Confirmation,
-│   │                               Review, SolicitationRules, SolicitationStatus…
-│   ├── repository/                 SolicitationRepository (Spring Data)
-│   ├── service/                    ClientSolicitationService, AnalystSolicitationService,
-│   │                               SolicitationAccessPolicy, SearchScope, SolicitationChangedEvent
-│   ├── search/                     SolicitationSearchService, SearchSort, SearchFilter, SolicitationSummary,
-│   │                               SolicitationDocument, SolicitationIndexer (Elasticsearch)
-│   ├── cep/                        CepClient + ViaCepClient
-│   └── web/                        controllers + DTOs
-└── audit/                          @Audit + aspecto + tabela audit_logs
+└── infrastructure/                 detalhes técnicos
+    ├── persistence/                SolicitationRepository, UserRepository, AuditLogRepository (Spring Data)
+    ├── search/                     SolicitationSearchService, SolicitationDocument, SolicitationIndexer,
+    │                               SolicitationSummary (Elasticsearch)
+    ├── cep/                        CepClient + ViaCepClient
+    ├── security/                   SecurityConfig, TokenService, JwtProperties (JWT)
+    ├── audit/                      @Audit + AuditAspect
+    └── config/                     Clock, OpenAPI, AdminBootstrap (ADMIN inicial)
 ```
 
-**Como as camadas conversam:** `web` (controllers + DTOs) → `service` (regras de orquestração, permissões, transações) → `model` (regras de negócio da entidade) e `repository`. `search` e `cep` são integrações técnicas usadas pelos serviços.
+**Como as camadas conversam:** o controller recebe e valida o DTO, chama um serviço de `application` (permissões, transação, orquestração), que usa a entidade de `domain` para as regras e os repositórios de `infrastructure` para gravar. A busca vai do controller ao `SolicitationSearchService`, que monta a consulta do Elasticsearch a partir do escopo decidido pela `SolicitationAccessPolicy`.
 
 **Decisões de simplicidade**
 - **Entidade = modelo rico**: `Solicitation` e `User` são `@Entity` sem setters; mudanças só por métodos com intenção (`updateAddress`, `submit`, `startReview`, `decide`). Cada etapa é um objeto de valor `@Embeddable` (`BasicData`, `Address`, `Confirmation`, `Review`) gravado nas colunas da própria tabela `solicitations`, e o `Review` sabe se iniciar e se decidir.
 - **Repositórios enxutos**: estendem `Repository` (não `JpaRepository`) e declaram só os métodos usados (`save`, `findById`…). Com poucos métodos, os mocks dos testes também ficam simples.
 - **Uma interface só, onde há serviço externo**: `CepClient` (implementada pelo `ViaCepClient`), para testar sem rede.
 - **Uma exceção de negócio** (`BusinessException`) com um catálogo único de erros (`ErrorCode`).
+- **Lombok com limite**: `@Getter` e `@NoArgsConstructor` nas entidades, `@RequiredArgsConstructor` nos serviços, controllers e componentes. Nada de `@Data` ou `@Setter` nas entidades: o modelo continua sem setters e sem `equals`/`hashCode` com todos os campos (que dá problema com o Hibernate). DTOs e objetos de valor são `record`.
+- **Código sem comentários**: nomes de classes, métodos e testes dizem o que fazem; a documentação da API fica nas anotações do Swagger (`@Operation`, `@Parameter`, `@Schema`).
 
 **Princípios aplicados**
 - **DRY**: `SolicitationRules` é a única fonte das regras de completude (currentStep, pendências e submit); `SearchFilter` valida UF e período na construção; `SolicitationAccessPolicy` concentra "quem vê o quê" (detalhe, ações e busca).
@@ -256,36 +260,36 @@ com.sea.solicitations
 ./gradlew test       # ou ./gradlew build para incluir a verificação de cobertura
 ```
 
-A estratégia prioriza as regras de negócio. Modelos e serviços são testados **sem Spring e sem banco**: repositórios, cliente de CEP, `PasswordEncoder` e publicador de eventos são *mocks* do Mockito. No teste de integração, o Mockito também troca o cliente de CEP num contexto Spring real.
+A estratégia prioriza as regras de negócio. As camadas `domain` e `application` são testadas **sem Spring e sem banco**: repositórios, cliente de CEP, `PasswordEncoder` e publicador de eventos são *mocks* do Mockito. No teste de integração, o Mockito também troca o cliente de CEP num contexto Spring real.
+
+São **73 testes**: 69 unitários, 3 de persistência e 1 de integração. Todos seguem o padrão `should_ExpectedBehavior_When_StateUnderTest`, por exemplo `should_RejectSubmitWithIssuesPerStep_When_StepsAreMissing`.
 
 | Teste | Cobre |
-|---|---|---|
-| `SolicitationTest` |  Progressão/bloqueio de etapas, regras de cada etapa, HIGH ≥ 100, data revalidada no submit, máquina de estados, analista vs ADMIN |
-| `UserTest` |  Normalização de e-mail, coverage obrigatório para ANALYST e proibido para os outros, UFs inválidas |
-| `ErrorCatalogTest` |  Todo código de erro tem status e mensagem; mensagens com argumentos |
-| `ClientSolicitationServiceTest` |  Pré-preenchimento pelo CEP, CEP inexistente/serviço fora não alteram o rascunho, etapa bloqueada não chama o CEP, dono, submit incompleto, eventos de indexação |
-| `AnalystSolicitationServiceTest` |  Coverage (403), rascunho invisível (404), ADMIN irrestrito, cliente sem acesso |
-| `SolicitationAccessPolicyTest` |  Coverage no detalhe/ações e **filtro de UF forçado na busca** (UF do coverage restringe, UF de fora é ignorada, rascunhos ocultos, ADMIN irrestrito) |
-| `SearchSortTest` / `SearchFilterTest` |  Ordenação padrão e allowlist de campos/direção; UF normalizada e período não invertido |
-| `AuthServiceTest` / `AdminUserServiceTest` |  Cadastro sempre CLIENT, login sem enumeração de e-mails, usuário carregado do banco com o coverage, ADMIN inicial idempotente |
-| `SolicitationPersistenceTest` |  Etapas `@Embeddable` gravam e voltam iguais, etapa vazia volta como `EMPTY`, `@Version` barra gravação concorrente |
-| `SolicitationFlowIntegrationTest`  | Fluxo HTTP completo com JWT, coverage, busca com UF forçada e texto com erro de digitação, start/decide, auditoria, 401 |
+|---|---|
+| `SolicitationTest` | Progressão/bloqueio de etapas, regras de cada etapa, HIGH ≥ 100, data revalidada no submit, máquina de estados, analista vs ADMIN |
+| `UserTest` | Normalização de e-mail, coverage obrigatório para ANALYST e proibido para os outros, UFs inválidas |
+| `ErrorCatalogTest` | Todo código de erro tem status e mensagem; mensagens com argumentos |
+| `ClientSolicitationServiceTest` | Pré-preenchimento pelo CEP, CEP inexistente/serviço fora não alteram o rascunho, etapa bloqueada não chama o CEP, dono, submit incompleto, eventos de indexação |
+| `AnalystSolicitationServiceTest` | Coverage (403), rascunho invisível (404), ADMIN irrestrito, cliente sem acesso |
+| `SolicitationAccessPolicyTest` | Coverage no detalhe/ações e **filtro de UF forçado na busca** (UF do coverage restringe, UF de fora é ignorada, rascunhos ocultos, ADMIN irrestrito) |
+| `SearchSortTest` / `SearchFilterTest` | Ordenação padrão e allowlist de campos/direção; UF normalizada e período não invertido |
+| `AuthServiceTest` / `AdminUserServiceTest` | Cadastro sempre CLIENT, login sem enumeração de e-mails, usuário carregado do banco com o coverage, ADMIN inicial idempotente |
+| `SolicitationPersistenceTest` | Etapas `@Embeddable` gravam e voltam iguais, etapa vazia volta como `EMPTY`, `@Version` barra gravação concorrente |
+| `SolicitationFlowIntegrationTest` | Fluxo HTTP completo com JWT, coverage, busca com UF forçada e texto com erro de digitação, start/decide, auditoria, 401 |
 
-Os testes de persistência e de integração precisam de Docker e são **ignorados automaticamente** sem ele (`@Testcontainers(disabledWithoutDocker = true)`).
+Os testes de persistência e de integração precisam de Docker e são **ignorados automaticamente** sem ele (`@Testcontainers(disabledWithoutDocker = true)`). O `build.gradle` fixa o Testcontainers na versão 1.21.4: a que vem com o Spring Boot 3.3.5 não conversa com o Docker 29+, e os testes eram pulados como se não houvesse Docker.
 
 ### Cobertura (JaCoCo)
 
-A meta de **≥ 80% de linhas** é verificada pelo `./gradlew check` sobre os pacotes `**/model/**` e `**/service/**` — onde estão as regras de negócio. Controllers, busca, CEP e JWT são cobertos pelo teste de integração, sem testes artificiais só para subir o número.
+A meta de **≥ 80% de linhas** é verificada pelo `./gradlew check` sobre as camadas `domain` e `application` — onde estão as regras de negócio. O `lombok.config` marca o código gerado pelo Lombok com `@Generated`, e o JaCoCo o ignora. Controllers, busca, CEP e JWT são cobertos pelo teste de integração, sem testes artificiais só para subir o número.
 
-Cobertura medida dos testes unitários (sem o teste de integração):
+Cobertura medida com os 73 testes (unitários, persistência e integração):
 
-| Pacote | Linhas | Branches |
+| Camada | Linhas | Branches |
 |---|---|---|
-| `solicitation.model` | 97,1% (168/173) | 83,3% (75/90) |
-| `solicitation.service` | 98,6% (72/73) | 100% (24/24) |
-| `identity.model` | 94,1% (32/34) | 92,9% (13/14) |
-| `identity.service` | 100% (31/31) | 100% (8/8) |
-| **Total model + service** | **97,4% (303/311)** | **88,2% (120/136)** |
+| `domain` | 99,6% (258/259) | 88,2% (97/110) |
+| `application` | 100% (135/135) | 94,6% (70/74) |
+| **Total** | **99,7% (393/394)** | **90,8% (167/184)** |
 
 ---
 
@@ -297,10 +301,10 @@ Cobertura medida dos testes unitários (sem o teste de integração):
 
 ## Decisões e trade-offs
 
-- **Camadas simples em vez de hexagonal**: o desafio não pede evolução nem troca de tecnologia, então portas/adapters e entidades de persistência separadas só adicionariam classes. Se o projeto crescesse, o primeiro passo seria isolar `search` e `cep` atrás de interfaces.
+- **Camadas (`api` / `application` / `domain` / `infrastructure`) em vez de hexagonal**: é a organização que qualquer pessoa reconhece num projeto Spring. Por pragmatismo, as entidades JPA são o próprio modelo de domínio e os serviços usam os repositórios do Spring Data direto; separar entidade de persistência e entidade de domínio, e colocar portas entre `application` e `infrastructure`, dobraria as classes sem ganho para este escopo. Se o projeto crescesse, esse seria o próximo passo.
 - **404 (e não 403) para solicitação de outro cliente**: evita enumeração de ids. Já para o analista fora do coverage uso **403**, porque o recurso é da área dele e a negativa é por escopo, conforme o enunciado.
 - **Indexação síncrona pós-commit**: simples e suficiente para o escopo; uma falha do ES só é corrigida na próxima alteração da solicitação.
-- **Filtro de coverage decidido num lugar só, o que poderia ser feito com `Specification`**: a cada request o usuário logado é recarregado do banco (com as UFs dele) e a `SolicitationAccessPolicy` decide o escopo (ADMIN vê tudo; ANALYST só as UFs do coverage, sem rascunhos, e um `state` fora do coverage é ignorado). Esse escopo (`SearchScope`) vira um `terms` do Elasticsearch. Uma `Specification` do JPA faria o mesmo filtro, mas gera `WHERE` no PostgreSQL, usar as duas espalharia a regra "quem vê o quê" em dois lugares. Em uma listagem feita no PostgreSQL.
+- **Filtro de coverage decidido num lugar só, o que poderia ser feito com `Specification`**: a cada request o usuário logado é recarregado do banco (com as UFs dele) e a `SolicitationAccessPolicy` decide o escopo (ADMIN vê tudo; ANALYST só as UFs do coverage, sem rascunhos, e um `state` fora do coverage é ignorado). Esse escopo (`SearchScope`) vira um `terms` do Elasticsearch. Uma `Specification` do JPA faria o mesmo filtro, mas gera `WHERE` no PostgreSQL, usar as duas espalharia a regra "quem vê o quê" em dois lugares. Em uma listagem feita no PostgreSQL, a `Specification` seria a escolha natural.
 - **UFs do usuário lidas do banco, não do JWT**: custa uma consulta por id a cada request, mas uma mudança de coverage vale na hora. Com as UFs no token, o coverage antigo valeria até o token expirar.
 
 

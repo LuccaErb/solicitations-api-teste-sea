@@ -34,18 +34,12 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import com.sea.solicitations.infrastructure.cep.CepClient;
+import com.sea.solicitations.infrastructure.cep.CepClient.CepAddress;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
-import com.sea.solicitations.solicitation.cep.CepClient;
-import com.sea.solicitations.solicitation.cep.CepClient.CepAddress;
 
-/**
- * Teste de integração ponta a ponta (Spring Boot Test + Testcontainers) com PostgreSQL e
- * Elasticsearch reais, passando por todas as camadas (web, JPA, Elasticsearch, JWT, AOP).
- * Cobre: cadastro/login JWT, as 3 etapas, submit, dono, coverage por UF, filtro de UF forçado
- * na busca, start/decide e auditoria. Só o cliente de CEP é mockado (serviço externo).
- * É ignorado automaticamente em máquinas sem Docker.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
@@ -83,7 +77,7 @@ class SolicitationFlowIntegrationTest {
     ObjectMapper json;
 
     @Test
-    void fullLifecycleRespectsOwnershipCoverageAndForcedUfFilter() throws Exception {
+    void should_RespectOwnershipCoverageAndForcedUfFilter_When_RunningTheFullFlowOverHttp() throws Exception {
         stubCepLookups();
         String client = registerAndLogin("Cliente Um", "cliente1@test.com");
         String otherClient = registerAndLogin("Cliente Dois", "cliente2@test.com");
@@ -118,7 +112,6 @@ class SolicitationFlowIntegrationTest {
                 .andExpect(jsonPath("$.currentStep").value(2))
                 .andExpect(jsonPath("$.readyToSubmit").value(false));
 
-        // submit incompleto → 422 com campos e etapas
         mvc.perform(auth(post("/solicitations/" + spId + "/submit"), client))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("SUBMISSION_INCOMPLETE"))
@@ -144,7 +137,6 @@ class SolicitationFlowIntegrationTest {
                 .andExpect(jsonPath("$.coverageUfs[0]").value("SP"));
         String analyst = login("ana@sea.local", "Senha@123");
 
-        // somente ADMIN cria analistas
         mvc.perform(auth(post("/admin/users"), analyst).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         return analyst;
@@ -164,7 +156,6 @@ class SolicitationFlowIntegrationTest {
                         .andExpect(jsonPath("$.totalElements").value(1))
                         .andExpect(jsonPath("$.content[0].id").value(spId)));
 
-        // pedir RJ (fora do coverage) é ignorado: continua vendo só SP
         mvc.perform(auth(get("/analyst/solicitations/search").param("state", "RJ"), analyst))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
@@ -172,7 +163,6 @@ class SolicitationFlowIntegrationTest {
     }
 
     private void searchCombinesTextAndFiltersAndAdminSeesAllUfs(String analyst, String admin) throws Exception {
-        // texto livre com erro de digitação + filtros
         mvc.perform(auth(get("/analyst/solicitations/search")
                         .param("q", "instalacao paulsta")
                         .param("status", "SUBMITTED")
@@ -210,7 +200,7 @@ class SolicitationFlowIntegrationTest {
     private void adminSeesTheAuditTrailOfTheSolicitation(String admin, String analyst, String spId) throws Exception {
         mvc.perform(auth(get("/admin/audit-logs").param("targetId", spId), admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].action").value("SOLICITATION_START_REVIEW")) // mais recente primeiro
+                .andExpect(jsonPath("$.content[0].action").value("SOLICITATION_START_REVIEW"))
                 .andExpect(jsonPath("$.content[0].outcome").value("FAILURE"))
                 .andExpect(jsonPath("$.content[*].action", hasItem("SOLICITATION_DECIDE")))
                 .andExpect(jsonPath("$.content[?(@.action == 'SOLICITATION_SUBMIT')].outcome", hasItem("FAILURE")));
